@@ -1,4 +1,4 @@
-# Render the README visuals: docs/hero.png, docs/carousel.gif, docs/setup.png.
+# Render the README visuals: docs/hero.png, docs/carousel.gif, docs/github.png.
 import glob, math, os, re, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import build  # rebuilds site/ and gives us E, mapdiv
@@ -66,17 +66,10 @@ with tempfile.TemporaryDirectory() as tmp:
         "-vf", "split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle", "docs/carousel.gif")
 mb = os.path.getsize("docs/carousel.gif") / 1e6; assert mb < 9, f"carousel.gif is {mb:.1f} MB, too big for a README"
 
-# 3. setup
-cmd = lambda body, bg, text, extra="": f'<div class=s>{icon(body, bg)}<code>{text}</code>{extra}</div>'
-plug = '<path d="M18 12v8M30 12v8" stroke="#b98900" stroke-width="4" stroke-linecap="round"/><path d="M14 20h20v4a10 10 0 0 1-20 0z" fill="#b98900"/><path d="M24 34v6" stroke="#b98900" stroke-width="4" stroke-linecap="round"/>'
-down = '<path d="M24 11v18M16 22l8 8 8-8" fill="none" stroke="#1f9d5c" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M14 37h20" stroke="#1f9d5c" stroke-width="4" stroke-linecap="round"/>'
-cam = '<rect x=11 y=17 width=26 height=19 rx=5 fill="#e03e3e"/><rect x=19 y=13 width=10 height=6 rx=2 fill="#e03e3e"/><circle cx=24 cy=26.5 r=5.5 fill="#fff"/>'
-arrow = '<svg viewBox="0 0 80 20" width=70 style="margin-left:auto"><path d="M4 10h62" stroke="#c9c2b6" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/><path d="M64 3l9 7-9 7" fill="none" stroke="#c9c2b6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+# 3. GitHub card: repo name and author
+MARK = '<svg viewBox="0 0 16 16" width=76 fill="#24292f"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>'
 shoot(f"""<style>{BASE}
-.h{{width:1200px;height:560px;padding:50px 64px}}h1{{margin:0 0 34px;font-size:104px;font-weight:900;letter-spacing:-.045em}}h1 span{{color:{MUTE}}}
-.s{{display:flex;align-items:center;gap:22px;background:#fff;border-radius:26px;padding:14px 26px 14px 14px;margin-top:14px}}
-code{{font:500 29px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.02em}}.o{{display:flex;align-items:center;gap:10px;color:{MUTE};font-weight:500;margin-left:18px}}
-</style><div class=h><h1>TWO LINES. <span>DONE.</span></h1>
-{cmd(plug, "#fff1c9", "/plugin marketplace add A-G0D/geo-demo")}{cmd(down, "#e9f8f0", "/plugin install photo-locator@photo-locator")}
-{cmd(cam, "#ffe6e6", "/photo-locator photo.jpg", arrow + f'<span class=o>{BIGPIN(22)}39.90, 116.69</span>')}</div>""", "docs/setup.png", 1200, 560)
-print(f"docs/hero.png docs/carousel.gif ({mb:.1f} MB) docs/setup.png")
+.h{{width:1200px;height:240px;display:flex;align-items:center;justify-content:center}}.g{{display:flex;align-items:center;gap:26px;background:#e6e4df;border-radius:30px;padding:26px 46px 26px 32px}}
+b{{display:block;font-size:44px;font-weight:800;letter-spacing:-.03em;margin-bottom:10px}}span{{color:#6f6a62;font-weight:500;font-size:27px}}
+</style><div class=h><div class=g>{MARK}<div><b>geo-demo</b><span>Abhay Godavarthy</span></div></div></div>""", "docs/github.png", 1200, 240)
+print(f"docs/hero.png docs/carousel.gif ({mb:.1f} MB) docs/github.png")

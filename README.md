@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/hero.png" width="100%" alt="Find. Any photo. Anywhere. (kinda)"><img src="docs/carousel.gif" width="100%" alt="Eight photos, each with a map of the guess and the true spot"><img src="docs/setup.png" width="100%" alt="Two lines to install"></p>
+<p align="center"><img src="docs/hero.png" width="100%" alt="Find. Any photo. Anywhere. (kinda)"><img src="docs/carousel.gif" width="100%" alt="Eight photos, each with a map of the guess and the true spot"><a href="https://github.com/A-G0D/geo-demo"><img src="docs/github.png" width="100%" alt="geo-demo by Abhay Godavarthy"></a></p>
 
 ```
 /plugin marketplace add A-G0D/geo-demo
