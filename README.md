@@ -1,45 +1,11 @@
-# Where was this photo taken?
-
-A vision model looks at one photo and gives coordinates. It gets no metadata, no captions and no web search, only the pixels.
-
-On Im2GPS3k the median error is 13.6 km, and 54.8% of guesses land within 25 km.
-
-Live page: https://geo.abhaygodavarthy.com
-
-## Results
-
-Im2GPS3k, the 1,555 photos still online out of 3,000. Each column is the share of guesses within that distance of the true location.
-
-| Method | Median | 1 km | 25 km | 200 km | 750 km | 2,500 km |
-|---|---|---|---|---|---|---|
-| Two looks | 13.6 km | 21.0% | 54.8% | 71.0% | 84.3% | 91.8% |
-| One look | 21.4 km | 20.3% | 51.1% | 66.9% | 81.5% | 90.2% |
-| GeoRanker (published, all 3,000) | – | 18.8% | 45.1% | 61.5% | 76.3% | 89.3% |
-| Retrieval pipeline (v2) | 65.6 km | 13.3% | 43.3% | 61.8% | 76.6% | 86.9% |
-
-GeoRanker was scored on all 3,000 photos and these runs on 1,555, so the two rows are close but not an exact comparison.
-
-**One look:** the model reads each photo once at its original size and gives a guess with a confidence of high, med or low.
-
-**Two looks:** the 610 photos marked low get a second read at 3x size, where number plates and small signs become legible. For those photos the second guess replaces the first. The rule was picked on a random half of the photos and checked on the other half: the test-half median fell from 33.1 km to 17.4 km.
-
-On 498 Wikimedia Commons photos uploaded in 2026, which are in no benchmark, one look gets a median of 31.9 km.
-
-## Reproduce the table
+<p align="center"><img src="docs/hero.png" width="100%" alt="Find. Any photo. Anywhere. (kinda)"><img src="docs/carousel.gif" width="100%" alt="Eight photos, each with a map of the guess and the true spot"><img src="docs/setup.png" width="100%" alt="Two lines to install"></p>
 
 ```
-python3 score.py
+/plugin marketplace add A-G0D/geo-demo
+/plugin install photo-locator@photo-locator
+/photo-locator photo.jpg
 ```
 
-It needs only the standard library. It reads `data/im2gps3k_results.jsonl` (true location, both guesses and the v2 guess for each photo) and exits non-zero if the median isn't 13.6 km.
+Runs in Claude Code. 13.6 km median miss on Im2GPS3k, 1,555 photos: `python3 score.py`. Live: [geo.abhaygodavarthy.com](https://geo.abhaygodavarthy.com)
 
-The Im2GPS3k images belong to their Flickr owners and are not in this repo. The `image` field holds the dataset filename.
-
-## Files
-
-- `prompts/look1.txt`, `prompts/look2.txt`: the instructions each geolocating agent got
-- `data/examples.json`: the eight Commons photos shown on the page, with credits
-- `build.py`: builds `site/` from the data, downloading the example photos and OpenStreetMap tiles
-- `site/`: the static page, served by a Cloudflare Worker
-
-Example photos are from Wikimedia Commons under the licenses listed beside each one. Map tiles © OpenStreetMap contributors.
+<sub>Photos, Wikimedia Commons: <a href="https://commons.wikimedia.org/wiki/File:Passengers_at_platform_6B,_Leeds_railway_station_(3rd_December_2026).jpg">Mtaylor848</a> CC BY-SA 3.0 · <a href="https://commons.wikimedia.org/wiki/File:JP_Okinawa_prefecture_Naha_Naminoue_Beach_February_2026_N13P_01.jpg">BORSHEM 2000 GONGAMU</a> CC0 · <a href="https://commons.wikimedia.org/wiki/File:Municipal_cultural_heritage_stele_at_Luxian_Ancient_City_Archaeological_Site_Park_(20261203150924).jpg">N509FZ</a> CC BY-SA 4.0 · <a href="https://commons.wikimedia.org/wiki/File:G%C3%A9ronde_H%C3%BCgel_bei_Siders_mit_Autobahntunnel.jpg">Arkelin</a> CC BY 4.0 · <a href="https://commons.wikimedia.org/wiki/File:Kaiu_Vahastu_maantee.jpg">Mona</a> CC BY-SA 4.0 · <a href="https://commons.wikimedia.org/wiki/File:Sintu_Janjagou_Siou_2026_01.jpg">Hermannkass</a> CC BY-SA 4.0 · <a href="https://commons.wikimedia.org/wiki/File:Zapfhahn_Estrella_Galicia.jpg">JensKunstfreund</a> CC BY-SA 4.0 · <a href="https://commons.wikimedia.org/wiki/File:Conodon_nobilis_728665149.jpg">Thomaz de Carvalho Callado</a> CC BY 4.0. Maps © OpenStreetMap contributors.</sub>
