@@ -1,0 +1,6 @@
+{
+  "name": "geo-demo",
+  "compatibility_date": "2025-11-01",
+  "assets": { "directory": "./site" },
+  "routes": [{ "pattern": "geo.abhaygodavarthy.com", "custom_domain": true }]
+}
