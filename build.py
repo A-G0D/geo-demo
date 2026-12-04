@@ -14,63 +14,59 @@ def get(url, path, magic):
 def px(lat, lon, z):
     n = 256 * 2**z; s = math.sin(math.radians(lat))
     return (lon + 180) / 360 * n, (0.5 - math.log((1+s)/(1-s)) / (4*math.pi)) * n
-W, H = 250, 300
-def mapdiv(T, G):
-    z = next(z for z in range(15, 0, -1) if max(abs(a-b) for a, b in zip(px(*T, z), px(*G, z))) < 150)
+def mapdiv(T, G, W=560, H=420):
+    z = next(z for z in range(15, 0, -1) if max(abs(a-b) for a, b in zip(px(*T, z), px(*G, z))) < min(W, H) / 2)
     (tx, ty), (gx, gy) = px(*T, z), px(*G, z); ox, oy = (tx+gx)/2 - W/2, (ty+gy)/2 - H/2
     os.makedirs("site/tiles", exist_ok=True)
-    imgs = "".join(f'<img alt="" src="{get(f"https://tile.openstreetmap.org/{z}/{X % 2**z}/{Y}.png", f"site/tiles/{z}_{X % 2**z}_{Y}.png", bytes([0x89]) + b"PNG")}" style="left:{round(X*256-ox)}px;top:{round(Y*256-oy)}px">'
+    imgs = "".join(f'<img alt="" src="{get(f"https://tile.openstreetmap.org/{z}/{X % 2**z}/{Y}.png", f"site/tiles/{z}_{X % 2**z}_{Y}.png", bytes([0x89]) + b"PNG")}" style="left:{100*(X*256-ox)/W:.2f}%;top:{100*(Y*256-oy)/H:.2f}%;width:{25600/W:.2f}%">'
                    for X in range(int(ox//256), int((ox+W)//256)+1) for Y in range(int(oy//256), int((oy+H)//256)+1))
     t, g = (round(tx-ox), round(ty-oy)), (round(gx-ox), round(gy-oy))
-    svg = (f'<svg width={W} height={H} aria-hidden=true><line x1={g[0]} y1={g[1]} x2={t[0]} y2={t[1]} stroke="#fff" stroke-dasharray="4 3" stroke-width=1.5 />'
-           f'<circle cx={t[0]} cy={t[1]} r=7 fill="#22c55e" stroke="#0b0b0c" stroke-width=2 /><circle cx={g[0]} cy={g[1]} r=7 fill="#ef4444" stroke="#0b0b0c" stroke-width=2 /></svg>')
-    return f'<div class=map>{imgs}{svg}<span class=osm>© OpenStreetMap</span></div>'
+    svg = (f'<svg viewBox="0 0 {W} {H}" aria-hidden=true><line x1={g[0]} y1={g[1]} x2={t[0]} y2={t[1]} stroke="#191919" stroke-dasharray="4 3" stroke-width=1.5 />'
+           f'<circle cx={t[0]} cy={t[1]} r=7 fill="#22c55e" stroke="#fff" stroke-width=2 /><circle cx={g[0]} cy={g[1]} r=7 fill="#ef4444" stroke="#fff" stroke-width=2 /></svg>')
+    return f'<div class=map style="aspect-ratio:{W}/{H}">{imgs}{svg}<span class=osm>© OpenStreetMap</span></div>'
 def km(x): return f"{x:.1f} km" if x < 100 else f"{x:,.0f} km"
 R = json.load(open("data/results.json"))
-cards = []
+E = {e["id"]: e for e in json.load(open("data/examples.json"))}
 os.makedirs("site/img", exist_ok=True)
-for e in json.load(open("data/examples.json")):
-    d = h(*e["truth"], *e["guess"]); src = get(e["thumb"], f"site/img/{e['id']}.jpg", b"\xff\xd8")
-    name = html.escape(e["title"].removeprefix("File:").rsplit(".", 1)[0])
-    cards.append(f'''<figure><div class=pair><img src="{src}" alt="{name}" loading=lazy>{mapdiv(e["truth"], e["guess"])}</div>
-<figcaption><b>{km(d)}</b> off<span class=why>“{html.escape(e["why"])}”</span>
-<small><a href="{e["page"]}">{name}</a> · {html.escape(e["artist"])} · <a href="{e["license_url"]}">{html.escape(e["license"])}</a></small></figcaption></figure>''')
-rows = "".join(f'<tr{" class=us" if r.get("us") else ""}><td>{html.escape(r["name"])}</td><td>{r["median"]}</td>' + "".join(f"<td>{p}%</td>" for p in r["pct"]) + "</tr>" for r in R["table"])
-page = f'''<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Where was this photo taken?</title><meta name=description content="Photo geolocation from pixels alone: {R["headline"]} median error on Im2GPS3k.">
+for e in E.values(): e["src"] = get(e["thumb"], f"site/img/{e['id']}.jpg", b"\xff\xd8"); e["d"] = h(*e["truth"], *e["guess"])
+hero = E["c2026_0076_204228957"]
+LABEL = {"c2026_0039_204211392": "Leeds, UK", "c2026_0446_183730241": "Naha, Japan", "c2026_0089_204210196": "Sierre, Switzerland",
+         "c2026_0320_196227743": "Kaiu, Estonia", "c2026_0185_189999838": "Djougou, Benin", "c2026_0170_204196315": "Rio Grande do Norte, Brazil"}
+tiles = "".join(f'<figure><img src="{E[k]["src"]}" alt="{l}" loading=lazy><figcaption><b>{km(E[k]["d"])}</b> {l}</figcaption></figure>' for k, l in LABEL.items())
+credits = "; ".join(f'<a href="{e["page"]}">{html.escape(e["artist"])}</a>, {html.escape(e["license"])}' for k, e in E.items() if k == hero["id"] or k in LABEL)
+t = R["table"]
+rows = "".join(f'<tr><td>{html.escape(r["name"])}</td><td>{r["median"]}</td><td>{r["pct"][1]}%</td><td>{r["pct"][3]}%</td></tr>' for r in t)
+page = f"""<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Where was this photo taken?</title><meta name=description content="A model reads one photo and places it on the map. {R["headline"]} median error on Im2GPS3k.">
 <style>
-:root{{color-scheme:dark}}*{{box-sizing:border-box}}
-body{{margin:0;background:#0b0b0c;color:#ededed;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Inter",sans-serif}}
-main{{max-width:1160px;margin:0 auto;padding:96px 32px 64px}}
-h1{{font-size:clamp(40px,7vw,84px);line-height:1;letter-spacing:-.035em;margin:0 0 28px;font-weight:650}}
-.lede{{font-size:20px;color:#a1a1aa;max-width:640px;margin:0}}.lede b{{color:#fff;font-weight:600}}
-.stat{{display:flex;gap:56px;margin:56px 0 96px;flex-wrap:wrap}}.stat div{{font-size:56px;font-weight:600;letter-spacing:-.03em;line-height:1}}.stat span{{display:block;font-size:14px;color:#71717a;margin-top:10px;letter-spacing:0;font-weight:400}}
-h2{{font-size:28px;letter-spacing:-.02em;margin:0 0 8px;font-weight:600}}.sub{{color:#71717a;margin:0 0 32px}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:48px 40px;margin-bottom:112px}}
-figure{{margin:0}}.pair{{display:grid;grid-template-columns:1fr {W}px;gap:6px}}
-.pair>img{{width:100%;height:{H}px;object-fit:cover;border-radius:10px 2px 2px 10px;background:#18181b}}
-.map{{position:relative;width:{W}px;height:{H}px;overflow:hidden;border-radius:2px 10px 10px 2px;background:#27272a}}
-.map img{{position:absolute;width:256px;height:256px;filter:grayscale(1) invert(.92) contrast(.9)}}.map svg{{position:absolute;inset:0}}
-.osm{{position:absolute;right:6px;bottom:4px;font-size:10px;color:#a1a1aa}}
-figcaption{{margin-top:14px;font-size:15px}}figcaption b{{font-size:20px;font-weight:600}}.why{{display:block;color:#a1a1aa;margin-top:2px}}
-small{{display:block;color:#52525b;font-size:12px;margin-top:6px}}small a{{color:inherit}}
-.key{{display:inline-flex;align-items:center;gap:6px;margin-right:18px}}.key i{{width:10px;height:10px;border-radius:50%;display:inline-block}}
-table{{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-bottom:24px}}
-th,td{{text-align:right;padding:14px 12px;border-bottom:1px solid #1f1f23}}th:first-child,td:first-child{{text-align:left}}
-th{{color:#71717a;font-weight:500;font-size:14px}}tr.us td{{color:#fff;font-weight:600}}td{{color:#a1a1aa}}
-.note{{color:#71717a;font-size:14px;max-width:760px}}
-footer{{color:#52525b;font-size:13px;margin-top:96px}}footer a{{color:inherit}}
-@media(max-width:620px){{main{{padding:56px 18px}}.grid{{grid-template-columns:1fr}}.pair{{grid-template-columns:1fr}}.map{{width:100%}}.pair>img,.map{{border-radius:10px}}}}
+*{{box-sizing:border-box}}body{{margin:0;background:#fcfcfc;color:#191919;font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased}}
+main{{max-width:1080px;margin:0 auto;padding:0 28px}}a{{color:inherit}}
+nav{{display:flex;justify-content:space-between;padding:22px 0;font-size:14px}}nav a{{text-decoration:none;color:#6b6b6b}}
+h1{{font-size:clamp(36px,5.2vw,58px);line-height:1.08;letter-spacing:-.025em;font-weight:500;margin:96px 0 18px}}
+h2{{font-size:30px;letter-spacing:-.02em;font-weight:500;margin:0 0 6px}}
+p.sub{{color:#6b6b6b;font-size:18px;margin:0;max-width:560px}}
+.hero{{margin:56px 0 0;background:#ececea;padding:clamp(16px,4vw,48px);display:grid;grid-template-columns:1fr 1fr;gap:12px}}
+.hero>img,.map{{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}}
+.map{{position:relative;overflow:hidden;background:#e4e4e2}}.map img{{position:absolute;height:auto;filter:grayscale(1) contrast(.85) brightness(1.06)}}.map svg{{position:absolute;inset:0;width:100%;height:100%}}
+.osm{{position:absolute;right:6px;bottom:3px;font-size:10px;color:#8a8a8a}}
+.cap{{display:flex;justify-content:space-between;gap:24px;font-size:14px;color:#6b6b6b;margin:14px 0 0}}.cap b{{color:#191919;font-weight:500}}
+section{{margin-top:120px}}.row{{display:flex;justify-content:space-between;align-items:end;gap:32px;margin-bottom:28px}}.row p{{color:#6b6b6b;margin:0;max-width:360px;font-size:15px}}
+.tiles{{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 16px}}figure{{margin:0}}figure img{{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#ececea}}
+figcaption{{font-size:14px;color:#6b6b6b;margin-top:10px}}figcaption b{{color:#191919;font-weight:500;margin-right:6px}}
+table{{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}}td,th{{padding:13px 0;border-top:1px solid #e8e8e8;text-align:right}}td:first-child,th:first-child{{text-align:left}}
+th{{font-weight:400;color:#8a8a8a;font-size:13px;border-top:0}}tr:nth-child(2) td{{font-weight:500}}td{{color:#191919}}tr:nth-child(n+3) td{{color:#6b6b6b}}
+footer{{margin:120px 0 48px;padding-top:20px;border-top:1px solid #e8e8e8;font-size:12px;color:#8a8a8a;line-height:1.7}}
+@media(max-width:720px){{.hero{{grid-template-columns:1fr}}.tiles{{grid-template-columns:1fr 1fr}}.row{{display:block}}.row p{{margin-top:8px}}h1{{margin-top:56px}}}}
 </style>
 <main>
-<h1>Where was this<br>photo taken?</h1>
-<p class=lede>One photo in, coordinates out. No metadata, no captions, no search. The model reads the pixels: plates, signs, script, road paint, plants, light. Then it commits to a point on the map.</p>
-<div class=stat><div>{R["headline"]}<span>median error, Im2GPS3k</span></div><div>{R["pct25"]}%<span>within 25 km</span></div><div>{R["n"]:,}<span>test photos scored</span></div></div>
-<h2>Photos from 2026</h2><p class=sub><span class=key><i style="background:#ef4444"></i>guess</span><span class=key><i style="background:#22c55e"></i>true location</span>Wikimedia Commons photos uploaded in 2026, not part of any benchmark.</p>
-<div class=grid>{"".join(cards)}</div>
-<h2>Benchmark</h2><p class=sub>Im2GPS3k, share of photos within each distance of the true location.</p>
-<table><tr><th>Method</th><th>Median</th><th>1 km</th><th>25 km</th><th>200 km</th><th>750 km</th><th>2,500 km</th></tr>{rows}</table>
-<p class=note>{html.escape(R["note"])}</p>
-<footer>Abhay Godavarthy · <a href="https://abhaygodavarthy.com">abhaygodavarthy.com</a></footer>
-</main></html>'''
-open("site/index.html", "w").write(page); print("ok", len(cards), "cards")
+<nav><span>Abhay Godavarthy</span><span></span></nav>
+<h1>Where was this photo taken?</h1>
+<p class=sub>A model reads one photo, with no metadata or search, and puts a pin on the map. Median error on Im2GPS3k: {R["headline"]}.</p>
+<div class=hero><img src="{hero["src"]}" alt="Heritage plaque in Tongzhou, Beijing">{mapdiv(hero["truth"], hero["guess"])}</div>
+<p class=cap><span>“{html.escape(hero["why"])}”</span><span><b>{km(hero["d"])}</b> off</span></p>
+<section><div class=row><h2>Photos from 2026</h2><p>Uploaded to Wikimedia Commons this year, after the benchmarks were made.</p></div><div class=tiles>{tiles}</div></section>
+<section><div class=row><h2>Im2GPS3k</h2><p>{R["n"]:,} photos. Share of guesses within 25 and 750 km of the true spot.</p></div>
+<table><tr><th>Method</th><th>Median</th><th>25 km</th><th>750 km</th></tr>{rows}</table></section>
+<footer>GeoRanker scored all 3,000 photos; we scored the {R["n"]:,} still online. Second look: low-confidence photos re-read at 3× size.<br>Photos via Wikimedia Commons: {credits}. Maps © OpenStreetMap contributors.</footer>
+</main></html>"""
+open("site/index.html", "w").write(page); print("ok", len(LABEL) + 1, "photos")
