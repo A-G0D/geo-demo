@@ -1,0 +1,2 @@
+{ "name": "photo-locator", "owner": { "name": "A-G0D" },
+  "plugins": [{ "name": "photo-locator", "source": "./", "description": "Guess where a photo was taken from its pixels alone." }] }
