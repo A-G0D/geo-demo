@@ -46,6 +46,7 @@ h1{{font-size:clamp(44px,7.4vw,96px);line-height:1;letter-spacing:-.04em;font-we
 .osm{{position:absolute;right:5px;bottom:2px;font-size:9px;color:#8a8a8a}}
 figcaption{{display:flex;align-items:baseline;gap:12px;margin-top:8px;font-size:20px;color:#8a8a8a}}figcaption b{{font-size:34px;font-weight:500;letter-spacing:-.03em;color:#191919}}
 .vs{{margin-top:72px;font-size:clamp(30px,4.4vw,56px);line-height:1.1;letter-spacing:-.035em;font-weight:500}}.vs span{{color:#a3a3a3}}
+.setup{{margin-top:72px}}.setup code{{display:block;margin-top:6px;padding:20px 18px;background:#f1f1ef;font:500 clamp(11px,2.1vw,24px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap;overflow-x:auto;user-select:all}} /* taste-skill-ignore: literal commands to paste */
 footer{{margin-top:56px;font-size:11px;color:#a3a3a3}}
 @media(max-width:820px){{.demos{{grid-template-columns:1fr}}}}
 </style>
@@ -54,6 +55,7 @@ footer{{margin-top:56px;font-size:11px;color:#a3a3a3}}
 <div class=key><span><i style="background:#ef4444"></i>guess</span><span><i style="background:#22c55e"></i>truth</span></div>
 <div class=demos>{demos}</div>
 <p class=vs>{R["pct25"]}% land within 25 km.<br><span>GeoRanker: 45.1%.</span></p>
+<section class=setup><p class=vs style="margin:0 0 22px">Run it yourself.<br><span>Three lines in Claude Code.</span></p><code>/plugin marketplace add A-G0D/geo-demo</code><code>/plugin install photo-locator@photo-locator</code><code>/photo-locator photo.jpg</code></section>
 <footer>Im2GPS3k, {R["n"]:,} photos online (GeoRanker: all 3,000). Demo photos: Wikimedia Commons, 2026; {credits}. Maps © OpenStreetMap.</footer>
 </main></html>"""
 open("site/index.html", "w").write(page); print("ok", len(LABEL))
